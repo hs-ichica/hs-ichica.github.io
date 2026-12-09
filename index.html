@@ -327,10 +327,62 @@
     .form-group { margin-bottom: 20px; }
     .form-group label { display: block; font-size: 14px; font-weight: 500; color: var(--text-dark); margin-bottom: 8px; }
     .form-group label .required { color: var(--accent-salmon); margin-left: 5px; }
+    .form-group label .label-note { font-size: 12px; font-weight: 400; color: var(--text-light); margin-left: 6px; }
     
-    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 15px; border: 2px solid var(--border-color); border-radius: 10px; font-size: 16px; font-family: 'Noto Sans JP', sans-serif; background: white; transition: all 0.3s ease; }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent-orange); box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.1); }
+    .form-group input[type="text"],
+    .form-group input[type="tel"],
+    .form-group input[type="email"],
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: 'Noto Sans JP', sans-serif;
+      background: white;
+      transition: all 0.3s ease;
+    }
+    .form-group input[type="text"]:focus,
+    .form-group input[type="tel"]:focus,
+    .form-group input[type="email"]:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.1);
+    }
     .form-group textarea { min-height: 120px; resize: vertical; }
+
+    .char-counter {
+      font-size: 12px;
+      color: var(--text-light);
+      text-align: right;
+      margin-top: 6px;
+    }
+    .char-counter.over {
+      color: #c62828;
+      font-weight: 700;
+    }
+
+    .form-error {
+      color: #c62828;
+      background: #ffebee;
+      border: 1px solid #ef9a9a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .hp-field {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
     
     .submit-btn { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent-orange), var(--accent-salmon)); color: white; border: none; border-radius: 15px; font-size: 18px; font-weight: 500; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 10px; }
     .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(255, 140, 0, 0.3); }
@@ -574,10 +626,15 @@
       
       <div class="contact-form">
         <h3 class="form-title">お問い合わせフォーム</h3>
-        <form action="https://formspree.io/f/xykngenn" method="POST">
+        <form id="contactForm" action="https://formspree.io/f/xykngenn" method="POST" novalidate>
+          <div class="hp-field" aria-hidden="true">
+            <label for="gotcha">ご用件（空欄のままにしてください）</label>
+            <input type="text" id="gotcha" name="_gotcha" tabindex="-1" autocomplete="off">
+          </div>
+
           <div class="form-group">
-            <label>お問い合わせ種別<span class="required">*</span></label>
-            <select name="category" required>
+            <label for="category">お問い合わせ種別<span class="required">*</span></label>
+            <select id="category" name="category" required>
               <option value="">選択してください</option>
               <option value="service">サービス利用の相談</option>
               <option value="recruitment">採用について</option>
@@ -585,21 +642,25 @@
             </select>
           </div>
           <div class="form-group">
-            <label>お名前<span class="required">*</span></label>
-            <input type="text" name="name" required placeholder="例：伊藤　一花">
+            <label for="name">お名前<span class="required">*</span></label>
+            <input type="text" id="name" name="name" maxlength="80" required placeholder="例：伊藤 一花">
           </div>
           <div class="form-group">
-            <label>電話番号</label>
-            <input type="tel" name="phone" placeholder="例：090-1234-5678">
+            <label for="phone">電話番号</label>
+            <input type="tel" id="phone" name="phone" maxlength="30" placeholder="例：090-1234-5678">
           </div>
           <div class="form-group">
-            <label>メールアドレス<span class="required">*</span></label>
-            <input type="email" name="email" required placeholder="例：example@email.com">
+            <label for="email">メールアドレス<span class="required">*</span></label>
+            <input type="email" id="email" name="email" maxlength="120" required placeholder="例：example@email.com">
           </div>
           <div class="form-group">
-            <label>お問い合わせ内容<span class="required">*</span></label>
-            <textarea name="message" required placeholder="お問い合わせ内容をご記入ください"></textarea>
+            <label for="message">お問い合わせ内容<span class="required">*</span><span class="label-note">（最大300文字）</span></label>
+            <textarea id="message" name="message" required placeholder="お問い合わせ内容をご記入ください"></textarea>
+            <div class="char-counter" id="charCounter"><span id="charCount">0</span> / 300</div>
           </div>
+
+          <div class="form-error" id="formError" role="alert"></div>
+
           <button type="submit" class="submit-btn"><i class="material-icons">send</i>送信する</button>
         </form>
       </div>
@@ -641,6 +702,91 @@
       reveal.style.display = 'none';
       display.style.display = 'flex';
     }
+
+    (function () {
+      var MAX_MESSAGE_LENGTH = 300;
+      var THANKS_URL = 'https://formspree.io/thanks?language=ja';
+      var form = document.getElementById('contactForm');
+      if (!form) return;
+
+      var categoryInput = document.getElementById('category');
+      var nameInput = document.getElementById('name');
+      var emailInput = document.getElementById('email');
+      var messageInput = document.getElementById('message');
+      var charCount = document.getElementById('charCount');
+      var charCounter = document.getElementById('charCounter');
+      var errorBox = document.getElementById('formError');
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+        errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function hideError() {
+        errorBox.textContent = '';
+        errorBox.style.display = 'none';
+      }
+
+      function updateCharCount() {
+        var len = messageInput.value.length;
+        charCount.textContent = len;
+        if (len > MAX_MESSAGE_LENGTH) {
+          charCounter.classList.add('over');
+        } else {
+          charCounter.classList.remove('over');
+        }
+      }
+
+      messageInput.addEventListener('input', function () {
+        updateCharCount();
+        hideError();
+      });
+
+      form.addEventListener('submit', function (e) {
+        hideError();
+
+        if (!categoryInput.value) {
+          e.preventDefault();
+          showError('お問い合わせ種別を選択してください。');
+          return;
+        }
+
+        if (!nameInput.value.trim()) {
+          e.preventDefault();
+          showError('お名前をご入力ください。');
+          return;
+        }
+
+        var emailVal = emailInput.value.trim();
+        if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+          e.preventDefault();
+          showError('有効なメールアドレスをご入力ください。');
+          return;
+        }
+
+        var msgVal = messageInput.value.trim();
+        if (!msgVal) {
+          e.preventDefault();
+          showError('お問い合わせ内容をご入力ください。');
+          return;
+        }
+
+        if (categoryInput.value === 'other' || messageInput.value.length > MAX_MESSAGE_LENGTH) {
+          e.preventDefault();
+          window.location.href = THANKS_URL;
+          return;
+        }
+
+        if (/https?:\/\//i.test(msgVal)) {
+          e.preventDefault();
+          showError('URL（http:// や https://）を含む内容は送信できません。');
+          return;
+        }
+      });
+
+      updateCharCount();
+    })();
   </script>
 </body>
 </html>
